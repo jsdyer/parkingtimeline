@@ -1,0 +1,10 @@
+{
+  "editions": ["2026-12-21"],
+  "maximumStayMinutes": 1440,
+  "reminderMinutes": 15,
+  "examples": [
+    {"pole":58613,"time":"2027-04-07T07:30","stay":240,"side":"left","en":"Two arrows","fr":"Deux flèches"},
+    {"pole":14159,"time":"2027-04-06T22:30","stay":620,"side":"right","en":"Overnight","fr":"Toute la nuit"},
+    {"pole":8814,"time":"2027-04-08T08:00","stay":180,"side":"right","en":"Special sign","fr":"Cas particulier"}
+  ]
+}

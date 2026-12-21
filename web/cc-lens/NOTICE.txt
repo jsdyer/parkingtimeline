@@ -1,0 +1,12 @@
+Tesseract.js 7.0.0 and Tesseract.js-core 7.0.0, Apache 2.0
+https://github.com/naptha/tesseract.js
+https://github.com/naptha/tesseract.js-core
+English recognition model distributed as @tesseract.js-data/eng 1.0.0,
+4.0.0_best_int/eng.traineddata.gz, https://github.com/naptha/tessdata
+See vendor/LICENSE and the licence notices alongside each distribution.
+These are unmodified files from the pinned npm packages. The English model is
+loaded on demand. All recognition runs inside the current browser.
+To reproduce, install the three pinned packages with --ignore-scripts, copy the
+ES module and worker plus notices from tesseract.js/dist, core's LICENSE and
+tesseract-core-lstm.{js,wasm}, plus the model above into vendor/. Verify with
+sha256sum -c checksums.txt in the cc-lens directory.

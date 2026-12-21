@@ -72,7 +72,7 @@ def is_coolcode(tool):
             and tool["source"].rstrip("/") == f"https://github.com/jsdyer/{slug}")
 
 
-def render_page(page, tool, asset_prefix):
+def render_page(page, tool, asset_prefix, datasets=()):
     page = page.replace("{{ASSET_PREFIX}}", asset_prefix)
     for token, key in {"TITLE": "title", "DESCRIPTION": "description", "TOOL_ID": "id", "SOURCE_URL": "source"}.items():
         placeholder = "{{" + token + "}}"
@@ -93,7 +93,62 @@ def render_page(page, tool, asset_prefix):
         page = page.replace(placeholder, markup if on_coolcode else "")
     if re.search(r"\{\{[A-Z_]+\}\}", page):
         raise ValueError("Unresolved template placeholder in web/index.html")
-    return add_search_metadata(page, tool)
+    return add_search_metadata(page, tool, category="TravelApplication", datasets=datasets)
+
+
+def editions(web):
+    cfg=json.loads((web/"settings.json").read_text())
+    files=cfg['editions']
+    if files!=sorted(set(files),reverse=True) or not files:
+        raise ValueError("Use unique inventory dates, latest first")
+    if not 1 <= cfg['maximumStayMinutes'] <= 1440 or not 1 <= cfg['reminderMinutes'] <= 120:
+        raise ValueError("Review the planning limits")
+    for ix,stamp in enumerate(files):
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}",stamp):
+            raise ValueError("Invalid inventory date")
+        snapshot=json.loads((web/"editions"/(stamp+".json")).read_text())
+        if stamp!=snapshot["sources"]["signs"]["date"]:
+            raise ValueError("Edition date does not match the sign source")
+        for source in snapshot['sources'].values():
+            if not source['url'].startswith("https://donnees.montreal.ca/dataset/"):
+                raise ValueError("Unexpected city source")
+        ids=set()
+        for pole,x,y,street,corner,stack in snapshot["poles"]:
+            if pole in ids or not stack or not (-74000000<x<-73000000 and 45000000<y<46000000):
+                raise ValueError("Review duplicate, empty or misplaced pole")
+            ids.add(pole)
+            for code,_,_ in stack:
+                if code not in snapshot["codes"]:
+                    raise ValueError("Missing code")
+        if ix==0:
+            if not cfg["examples"] or any(e["pole"] not in ids for e in cfg["examples"]):
+                raise ValueError("Review examples for this edition")
+    return files[0]
+
+
+def language_page(raw, tool, stamp, french=False):
+    page=re.sub(r'\[\[([^|\]]*)\|([^\]]*)\]\]',lambda m:m.group(2 if french else 1),raw)
+    if "[[" in page or "]]" in page:
+        raise ValueError("Unresolved translation")
+    datasets=[]
+    if is_coolcode(tool):
+        base="https://coolcode.ca"+tool["url"]
+        page=page.replace("</head>", f'<link rel="alternate" hreflang="en-CA" href="{base}">\n'
+            f'<link rel="alternate" hreflang="fr-CA" href="{base}fr/">\n</head>')
+        url=base+'editions/'+stamp+'.json'
+        datasets=[{"@type":"Dataset","@id":url,"name":"Signalisation sur le Plateau · "+stamp,
+             "description":"Selected municipal parking signs and nearby street centre lines in Le Plateau-Mont-Royal, Montréal.",
+             "creator":{"@type":"Organization","name":"Ville de Montréal"},
+             "license":"https://creativecommons.org/licenses/by/4.0/",
+             "isBasedOn":["https://donnees.montreal.ca/dataset/stationnement-sur-rue-signalisation-courant",
+                          "https://donnees.montreal.ca/dataset/geobase"],
+             "distribution":{"@type":"DataDownload","contentUrl":url,"encodingFormat":"application/json"}}]
+    if french:
+        tool=dict(tool, url=tool['url']+"fr/", description="Comparez les heures d’interdiction de stationner sur le Plateau à Montréal. Vérifiez les flèches et les périodes réservées aux détenteurs de vignette.")
+    out=render_page(page,tool,"../" if french else "./",datasets)
+    if french:
+        out=out.replace('No CoolCode account · No ads','Sans compte CoolCode · Sans publicité').replace('How CoolCode works','Fonctionnement').replace('Report an issue','Signaler un problème')
+    return out
 
 
 def build(root=ROOT):
@@ -115,7 +170,10 @@ def build(root=ROOT):
         if common and marker not in page:
             raise ValueError("Add the common-use-links marker to the main page")
         page = page.replace(marker, f'<nav aria-label="Common uses">{links}</nav>' if common else "")
-        index.write_text(render_page(page, tool, "./"), encoding="utf-8")
+        stamp=editions(web)
+        index.write_text(language_page(page,tool,stamp),encoding="utf-8")
+        (stage/"fr").mkdir()
+        (stage/"fr/index.html").write_text(language_page(page,tool,stamp,True),encoding="utf-8")
         for entry in common:
             directory = stage / entry["slug"]
             if directory.exists():
@@ -129,6 +187,10 @@ def build(root=ROOT):
             body = render_page(definition.read_text(encoding="utf-8"), preset, "../")
             (directory / "index.html").write_text(body, encoding="utf-8")
         if is_coolcode(tool):
+            base="https://coolcode.ca"+tool["url"]
+            pages=["","fr/"] + [e["slug"]+"/" for e in common]
+            (stage/"sitemap.xml").write_text('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
+                ''.join(f'<url><loc>{base}{part}</loc></url>' for part in pages)+'</urlset>\n',encoding='utf-8')
             finish_navigation(stage)
         (stage / ".nojekyll").touch()
         if output.exists():

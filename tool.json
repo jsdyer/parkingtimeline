@@ -1,16 +1,28 @@
 {
-  "id": "coolcode-tool-template",
-  "title": "CoolCode Tool Starter",
-  "description": "A browser-only example that trims lines and removes exact duplicates.",
-  "category": "security",
-  "tags": ["text", "lines", "duplicates"],
-  "icon": "scan-search",
-  "url": "/coolcode-tool-template/",
-  "source": "https://github.com/jsdyer/coolcode-tool-template",
+  "id": "parkingtimeline",
+  "title": "Parking Timeline",
+  "description": "Compare Montréal parking signs on a timeline for your stay in Le Plateau-Mont-Royal. Check arrows, permit windows and overnight restrictions in English or French.",
+  "category": "places",
+  "tags": [
+    "Montréal",
+    "Montreal parking",
+    "stationnement",
+    "Le Plateau-Mont-Royal",
+    "street signs",
+    "parking restrictions",
+    "panneaux",
+    "S3R",
+    "Québec",
+    "parking signs",
+    "street cleaning"
+  ],
+  "icon": "route",
+  "url": "/parkingtimeline/",
+  "source": "https://github.com/jsdyer/parkingtimeline",
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "local",
-    "detail": "The browser reads the text you paste and compares its lines."
+    "mode": "snapshot",
+    "detail": "Dated Montréal sign and street files for Le Plateau-Mont-Royal. Temporary changes and snow loading require a street check."
   }
 }

@@ -1,40 +1,139 @@
 <!doctype html>
-<html lang="en-CA" data-theme="forest">
+<html lang="[[en-CA|fr-CA]]" data-theme="midnight">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="{{DESCRIPTION}}">
-  <title>{{TITLE}} · CoolCode</title>
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.mjs"></script>
-  {{VISIT_COUNTER}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#122542">
+<meta name="description" content="{{DESCRIPTION}}">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://coolcode-visitor-api.jeffdyer.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>[[Montréal parking signs by time · Le Plateau-Mont-Royal|Panneaux de stationnement par heure · Le Plateau-Mont-Royal]] · CoolCode</title>
+<link rel="stylesheet" href="{{ASSET_PREFIX}}style.css">
+<link rel="icon" href="{{ASSET_PREFIX}}pole.svg" type="image/svg+xml">
+<script type="module" src="{{ASSET_PREFIX}}app.mjs"></script>
+{{VISIT_COUNTER}}
 </head>
 <body data-tool-id="{{TOOL_ID}}">
-  <a class="skip" href="#main">Skip to content</a>
-  <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">Source &amp; instructions ↗</a></header>
-  <main id="main">
-    <h1>{{TITLE}}</h1>
-    <p class="intro">{{DESCRIPTION}}</p>
-    {{COMMITMENTS}}
-    <section aria-labelledby="example-title">
-      <h2 id="example-title">Remove duplicate lines</h2>
-      <p>Edit the city names or paste your own list, one item per line. The first copy of each line keeps its place.</p>
-      <p id="status" role="status" aria-live="polite">3 unique lines. 1 duplicate removed.</p>
-      <div class="panels">
-        <div><label for="input">Original lines</label><textarea id="input" rows="5" maxlength="100000" spellcheck="false" placeholder="Paste one item per line">Halifax
-Langley
-Halifax
-Vancouver</textarea></div>
-        <div><label for="output">Cleaned lines</label><textarea id="output" rows="5" readonly spellcheck="false">Halifax
-Langley
-Vancouver</textarea></div>
-      </div>
-      <div class="actions"><button id="sample" type="button">Restore example</button><button id="clear" type="button">Clear</button><button id="copy" type="button" hidden>Copy result</button></div>
-      <noscript><p>This tool needs JavaScript to process your text. The source is available above.</p></noscript>
-    </section>
-    <!-- common-use-links -->
-    <aside aria-label="Privacy"><strong>Stays on your device.</strong> The browser processes your text in this tab. Reloading clears it.</aside>
-  </main>
-  <footer>Part of <a href="https://coolcode.ca/">the CoolCode collection</a>. {{ISSUE_LINK}}</footer>
+<a class="skip" href="#main">[[Skip to the planner|Passer à la visite]]</a>
+<header>
+  <nav class="wrap"><a href="https://coolcode.ca/">← CoolCode.ca</a>
+    <div><a href="#sources">[[Sources &amp; limits|Sources et limites]]</a><a href="[[./fr/|../]]" id="language" hreflang="[[fr|en]]" lang="[[fr|en]]">[[Français|English]]</a></div>
+  </nav>
+  <section class="wrap banner">
+    <div class="intro">
+      <p class="kicker">MONTRÉAL &nbsp; / &nbsp; LE PLATEAU-MONT-ROYAL</p>
+      <h1><span lang="en" class="[[english|identity]]">{{TITLE}}</span>[[|Stationnement<br>à la minute]]</h1>
+      <p>[[Which restriction starts before you leave? Compare the signs on one pole, minute by minute.|Quelle interdiction commence avant votre départ? Comparez les panneaux d’un même poteau, minute par minute.]]</p>
+      {{COMMITMENTS}}
+    </div>
+    <div class="street" aria-hidden="true"></div>
+  </section>
+</header>
+<main class="wrap" id="main" data-no-coolcode-discovery>
+  <div class="notice">
+    <b>[[Check the curb first.|Vérifiez sur place.]]</b>
+    [[This inventory cannot authorize parking. Follow posted signs, including orange snow notices.|Ce relevé daté ne vous autorise pas à stationner. Respectez les panneaux sur place, y compris les panneaux orange de déneigement.]]
+    <a href="[[https://montreal.ca/en/topics/signage-snow-removal-operations|https://montreal.ca/sujets/signalisation-pour-les-operations-de-deneigement]]">[[Snow loading →|Chargement de la neige →]]</a>
+  </div>
+  <p id="status" role="status">[[Reading the city files…|Lecture des fichiers de la Ville…]]</p>
+  <noscript><p>[[Enable JavaScript to calculate a stay. The example and sources below are available without it.|Activez JavaScript pour calculer une visite. L’exemple et les sources ci-dessous restent accessibles.]]</p></noscript>
+  <div id="tool" hidden>
+    <div class="examples">
+      <span>[[Try a real pole|Exemples réels]]</span><div id="examples"></div>
+      <button id="print">[[Print|Imprimer]]</button>
+    </div>
+    <div class="workspace">
+      <section class="location panel">
+        <h2><span>01</span> [[Find a pole|Trouver un poteau]]</h2>
+        <p id="coverage" class="fine"></p>
+        <div class="search">
+          <label for="place">[[Street, pole number or sign code|Rue, numéro de poteau ou code]]</label>
+          <div class="inline"><input type="search" id="place" placeholder="Prince-Arthur, 58613, R-PF" maxlength="100" autocomplete="off"><button id="reset" aria-label="[[Clear search|Effacer la recherche]]">×</button></div>
+          <div id="matches" hidden><p role="status" id="count"></p><div id="choices"></div><button id="more">[[More results|Plus de résultats]]</button></div>
+          <details id="photo">
+            <summary>[[Search with a sign photo|Chercher avec une photo]]</summary>
+            <p class="fine">[[Crop around the hours on one sign. Your photo stays here. The English reader can misread French and digits. Verify the text, then choose a code to search. Arrows require a visual check.|Cadrez les heures d’un seul panneau. La photo reste sur l’appareil. La lecture en anglais peut déformer le français et les chiffres. Corrigez le texte, puis choisissez un code. Vérifiez les flèches sur place.]]</p>
+            <div id="lens"></div>
+            <label for="reading">[[Sign text or hours|Texte du panneau ou heures]]</label>
+            <input id="reading" placeholder="9h–23h" maxlength="180" autocomplete="off">
+            <button id="suggest">[[Find similar hours|Chercher ces heures]]</button>
+            <div id="suggestions" role="status"></div>
+          </details>
+        </div>
+        <div class="pinbar"><div><b id="pole-id"></b><h3 id="name"></h3><p id="cross"></p></div><button id="copy">[[Copy pole link|Copier le lien]]</button></div>
+        <p role="status" id="copied"></p>
+        <div class="mapbox">
+          <svg id="map" role="img" viewBox="0 0 360 220" aria-label="[[Nearby street centre lines and parking sign poles, north up|Axes de rues et poteaux à proximité, nord en haut]]"></svg>
+          <div class="mapkey"><span>[[Selected|Choisi]]</span><span>[[Nearby poles|Poteaux voisins]]</span></div>
+        </div>
+        <div class="coords"><span id="coords"></span> <a id="osm" rel="noreferrer" target="_blank">[[Map →|Carte →]]</a></div>
+        <label for="nearby">[[Compare a nearby pole|Comparer un poteau voisin]]</label>
+        <select id="nearby"></select>
+        <p class="fine">[[Street labels come from nearby road centre lines. They may be wrong at intersections. Verify the exact pole, side and adjacent signs. The map link sends the public coordinates to OpenStreetMap.|Les noms dépendent des axes de rue voisins et peuvent être erronés aux intersections. Vérifiez le poteau, le côté et les panneaux voisins. Le lien Carte transmet les coordonnées publiques à OpenStreetMap.]]</p>
+      </section>
+      <section class="visit panel">
+        <h2><span>02</span> [[Plan a stay|Planifier la visite]]</h2>
+        <div id="mode"></div>
+        <div class="inputs">
+          <label>[[Arrival in Montréal|Arrivée à Montréal]]<input id="when" type="datetime-local" min="2020-01-01T00:00" max="2099-12-31T23:59"></label>
+          <label>[[Stay in minutes|Durée en minutes]]<input id="duration" type="number" inputmode="numeric" min="1" max="1440"></label>
+        </div>
+        <div class="quick">
+          <button id="now">[[Start now|Maintenant]]</button>
+          <button data-min="60">1 h</button><button data-min="120">2 h</button><button data-min="240">4 h</button><button data-min="720">12 h</button>
+        </div>
+        <fieldset class="side"><legend>[[Facing the signs, where is the car?|Face aux panneaux, où se trouve l’auto?]]</legend>
+          <div><label><input type="radio" name="side" value="left"><span>← [[Left of pole|À gauche]]</span></label>
+          <label><input type="radio" name="side" value="right"><span>[[Right of pole|À droite]] →</span></label></div>
+        </fieldset>
+        <div class="checklist">
+          <label><input type="checkbox" id="permit">[[I verified my S3R permit covers this exact space and time.|J’ai vérifié que ma vignette SRRR couvre ce lieu et ces heures.]]</label>
+          <label><input type="checkbox" id="temporary">[[There is a temporary, unreadable or conflicting sign.|Il y a un panneau temporaire, illisible ou contradictoire.]]</label>
+        </div>
+        <div id="result" aria-live="polite" role="status"></div>
+        <div id="chart">
+          <div class="row timeline-head"><strong>[[On this pole|Sur ce poteau]]</strong><span id="period"></span></div>
+          <div id="ticks"></div><div id="bars"></div>
+          <p class="fine">[[Bars show posted windows within your stay. Dashes mark an exception you selected. Blank time never guarantees a space.|Les barres indiquent les périodes de restriction. Les tirets marquent l’exception choisie. Une période vide ne garantit jamais une place.]]</p>
+        </div>
+      </section>
+      <section class="verify panel">
+        <h2><span>03</span> [[Read the stack|Vérifier les panneaux]]</h2>
+        <p>[[Match every panel on the same curb. The arrow suggestions use a historical code key. Change any that differ. A panel without an arrow is included on both sides for review.|Comparez chaque panneau du même côté de la rue. Les flèches suggérées suivent une clé historique. Corrigez tout écart. Un panneau sans flèche est inclus des deux côtés pour vérification.]]</p>
+        <div id="stack"></div>
+        <div class="confirm">
+          <label><input type="checkbox" id="confirmed">[[I checked the pole, arrows, side and neighbouring signs on the street.|J’ai vérifié sur place le poteau, les flèches, le côté et les panneaux voisins.]]</label>
+          <div><a id="alarm" download="parkingtimeline.ics" hidden>[[Save calendar reminder|Enregistrer le rappel]]</a><p class="fine" id="alarm-hint"></p></div>
+        </div>
+        <p class="fine">[[When you import the file, check the time and alert settings in your calendar. It contains the time, without your location or permit choice.|À l’importation, vérifiez l’heure et les alertes dans votre calendrier. Le fichier contient l’heure, sans le lieu ni le choix de vignette.]]</p>
+      </section>
+    </div>
+    <aside class="next">
+      <h2>[[Keep exploring|À découvrir]]</h2>
+      <a id="namesake">[[Look up the street name|Explorer le nom de la rue]]</a>
+      <a href="/dockdiary/?network=bixi-montreal">[[Check Montréal bike stations|Stations BIXI de Montréal]] →</a>
+      <a href="/metermath/">[[Meter rates in other cities|Tarifs dans d’autres villes]] →</a>
+      <a href="/parkingledger/">[[Toronto parking tickets|Contraventions à Toronto]] →</a>
+    </aside>
+  </div>
+  <section id="sources">
+    <h2>[[How the signs become a timeline|Des panneaux à la ligne du temps]]</h2>
+    <p>[[Try the two arrows example near Rue Prince-Arthur Ouest. At pole 58613 on Wednesday, April 7, 2027, the left-hand scenario shows the seasonal window from 08:00 to 09:00. Then the resident permit window starts. Switch sides to see a different sign apply. This is an illustration using dated records.|Essayez « Deux flèches » près de la rue Prince-Arthur Ouest. Au poteau 58613, le mercredi 7 avril 2027, le scénario de gauche indique la période saisonnière de 8 h à 9 h. La période réservée aux détenteurs de vignette commence ensuite. Passez à droite pour voir un autre panneau. Cet exemple repose sur un relevé daté.]]</p>
+    <p>[[Only selected no-parking, no-stopping and S3R schedules are timed. The April 1 to December 1 season includes both dates. The timeline includes arrival and ends just before departure. Review other signs, exceptions, parking meters, hydrants, nearby corners and temporary orders independently. The planner cannot check actual permit sectors or snow loading. Calls to 311 can clarify city signage.|Seuls certains horaires d’interdiction de stationner, d’arrêt interdit et de stationnement réservé sont calculés. La saison du 1er avril au 1er décembre inclut les deux dates. La visite comprend l’arrivée et se termine juste avant le départ. Vérifiez les autres panneaux, les exceptions, les parcomètres, les bornes d’incendie, les intersections et les avis temporaires. Le calcul ignore le secteur précis de votre vignette et le chargement de la neige. Communiquez avec le 311 en cas de doute.]]</p>
+    <div id="edition"><label>[[Inventory date|Date du relevé]] <select id="version"></select></label><p id="dataset"></p></div>
+    <p>[[Adapted from Ville de Montréal open data under|Données de la Ville de Montréal adaptées sous licence]] <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+    <ul>
+      <li><a href="https://donnees.montreal.ca/dataset/stationnement-sur-rue-signalisation-courant">Signalisation (stationnement sur rue)</a> · <a id="csv">CSV</a> · POTEAU_ID_POT, PANNEAU_ID_PAN, CODE_RPA, DESCRIPTION_RPA, FLECHE_PAN</li>
+      <li><a href="https://donnees.montreal.ca/dataset/geobase">Géobase</a> · <a id="geo">GeoJSON</a> · ODONYME, NOM_VOIE</li>
+      <li><a href="https://publications.polymtl.ca/1529/1/2014_JeanSimonBourdeau.pdf#page=56">[[Arrow codes · Table 3-3|Codes de flèche · tableau 3-3]]</a> · J.-S. Bourdeau, Polytechnique Montréal, 2014 (PDF)</li>
+      <li><a href="https://montreal.ca/sujets/stationnement-dans-la-rue">[[City parking guidance (French)|Stationnement dans la rue]]</a> · <a href="https://montreal.ca/articles/deneigement-sur-le-plateau-fonctionnement-horaires-et-conseils-pratiques-22510">[[Winter on the Plateau (French)|Déneigement sur Le Plateau]]</a></li>
+    </ul>
+    <p>[[Only records marked Réel are shown. We exclude off-street flags and removal actions. Adaptations include approximate streets, a local diagram and timed sign codes. The city warns that records can be incomplete. File links open the publisher’s latest edition. The saved extract is available below.|Seuls les panneaux marqués Réel sont retenus. Les mentions hors rue et les retraits sont exclus. Les adaptations comprennent les rues approximatives, le plan local et les horaires. La Ville signale que les données peuvent être incomplètes. Les liens vers les fichiers donnent accès à la dernière édition publiée. L’extrait utilisé est disponible ci-dessous.]]</p>
+    <p><a id="extract">[[Download this edition|Télécharger cette édition]] (JSON)</a> · <a href="{{ASSET_PREFIX}}cc-lens/NOTICE.txt">[[Photo reader credits|Crédits de lecture d’image]]</a></p>
+    <p class="fine">[[Search, times, permit choices and photos stay in this tab. Photo reading loads about 6 MB from this site. A pole link includes only the public pole ID and edition. Street Namesakes receives the public street name when opened.|Recherche, heures, choix de vignette et photos restent dans cet onglet. La lecture de photos charge environ 6 Mo depuis ce site. Le lien du poteau ne comprend que son numéro public et l’édition. Street Namesakes reçoit le nom public de la rue à l’ouverture.]]</p>
+  </section>
+  <!-- common-use-links -->
+</main>
+<footer class="wrap">[[By Jeffrey Dyer|Par Jeffrey Dyer]] · <a href="{{SOURCE_URL}}">[[Source code|Code source]]</a> · {{ISSUE_LINK}}</footer>
 </body>
 </html>

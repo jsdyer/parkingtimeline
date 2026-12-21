@@ -89,6 +89,7 @@ class BuildTests(unittest.TestCase):
             build(self.root)
 
     def test_navigation_on_nested_pages_is_independent_of_counting(self):
+        self.edit(id="example", url="/example/", source="https://another-owner.example/example")
         folder = self.root / "web" / "records"
         folder.mkdir()
         for name, markup in {
